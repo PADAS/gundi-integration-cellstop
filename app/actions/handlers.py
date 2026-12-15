@@ -5,7 +5,7 @@ import logging
 import stamina
 import app.actions.client as client
 
-from app.actions.configurations import AuthenticateConfig, PullObservationsConfig
+from app.actions.configurations import DEFAULT_SUBJECT_TYPE, AuthenticateConfig, PullObservationsConfig
 from app.services.activity_logger import activity_logger
 from app.services.gundi import send_observations_to_gundi
 from app.services.state import IntegrationStateManager
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 state_manager = IntegrationStateManager()
 
 
-async def filter_and_transform(vehicles, integration_id, action_id):
+async def filter_and_transform(vehicles, integration_id, action_id, subject_type=DEFAULT_SUBJECT_TYPE):
     transformed_data = []
     main_data = ["deviceId", "name", "timeStr", "time", "y", "x"]
     for vehicle in vehicles:
@@ -46,6 +46,7 @@ async def filter_and_transform(vehicles, integration_id, action_id):
             "source": vehicle.deviceId,
             "source_name": vehicle.name,
             'type': 'tracking-device',
+            "subject_type": subject_type,
             "recorded_at": vehicle.timeStr,
             "location": {
                 "lat": vehicle.y,
@@ -142,7 +143,8 @@ async def action_pull_observations(integration, action_config: PullObservationsC
         transformed_data = await filter_and_transform(
             vehicles,
             str(integration.id),
-            "pull_observations"
+            "pull_observations",
+            subject_type=action_config.subject_type,
         )
 
         if transformed_data:
